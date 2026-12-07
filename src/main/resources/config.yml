@@ -1,0 +1,76 @@
+interval-minutes: 120
+warning-seconds: 120
+unlock-seconds: 180
+removal-seconds: 120
+world: "world"
+min-radius: 300
+max-radius: 2000
+protection-radius: 18
+structure:
+  crater-radius: 3
+  base-block: "CRYING_OBSIDIAN"
+  accent-block: "OBSIDIAN"
+  core-block: "RESPAWN_ANCHOR"
+  chest-block: "ENDER_CHEST"
+loot:
+  items:
+    - material: "NETHERITE_INGOT"
+      min-amount: 1
+      max-amount: 3
+      chance: 80
+      name: "<!italic><gradient:#E0AAFF:#7B2CBF>Незеритовый Слиток Света</gradient>"
+    - material: "ENCHANTED_GOLDEN_APPLE"
+      min-amount: 2
+      max-amount: 6
+      chance: 90
+    - material: "TOTEM_OF_UNDYING"
+      min-amount: 1
+      max-amount: 2
+      chance: 70
+    - material: "EXPERIENCE_BOTTLE"
+      min-amount: 16
+      max-amount: 48
+      chance: 95
+    - material: "DIAMOND_BLOCK"
+      min-amount: 2
+      max-amount: 6
+      chance: 85
+    - material: "ENDER_PEARL"
+      min-amount: 8
+      max-amount: 16
+      chance: 95
+    - material: "NETHERITE_SWORD"
+      min-amount: 1
+      max-amount: 1
+      chance: 40
+      name: "<!italic><gradient:#E0AAFF:#7B2CBF>Клинок Метеорита</gradient>"
+      enchants:
+        SHARPNESS: 5
+        UNBREAKING: 3
+        FIRE_ASPECT: 2
+        MENDING: 1
+    - material: "NETHERITE_CHESTPLATE"
+      min-amount: 1
+      max-amount: 1
+      chance: 35
+      name: "<!italic><gradient:#E0AAFF:#7B2CBF>Кираса Метеорита</gradient>"
+      enchants:
+        PROTECTION: 4
+        UNBREAKING: 3
+        MENDING: 1
+    - material: "ENCHANTED_BOOK"
+      min-amount: 1
+      max-amount: 1
+      chance: 60
+      enchants:
+        PROTECTION: 4
+        UNBREAKING: 3
+    - material: "SUNFLOWER"
+      min-amount: 1
+      max-amount: 1
+      chance: 50
+      name: "<!italic><gradient:#E0AAFF:#C77DFF>Сертификат на 50 Ⓖ</gradient>"
+      lore:
+        - "<!italic><gray>Нажмите ПКМ, чтобы активировать"
+        - "<!italic><gray>и получить <#E0AAFF>50 PlayerPoints"
+      custom-action: "POINTS_50"

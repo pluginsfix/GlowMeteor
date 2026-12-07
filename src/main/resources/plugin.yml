@@ -1,0 +1,17 @@
+name: GlowMeteor
+version: 1.0.0
+main: pasha67812.glowmeteor.GlowMeteor
+author: pasha67812
+api-version: '1.21'
+commands:
+  meteor:
+    description: GlowMeteor event commands
+    aliases:
+      - glowmeteor
+      - event
+      - events
+permissions:
+  glowmeteor.admin:
+    default: op
+  glowmeteor.use:
+    default: true
