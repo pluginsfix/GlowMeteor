@@ -26,6 +26,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.SmallFireball;
@@ -128,21 +129,30 @@ public final class ActiveMeteor {
             this.fallingDisplay = null;
         }
         Location current = startLoc.clone();
+        int[] ticks = new int[]{0};
         world.playSound(this.centerLocation, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 12.0f, 0.5f);
         world.playSound(this.centerLocation, Sound.ENTITY_WITHER_SPAWN, 10.0f, 0.4f);
         this.fallingTask = Bukkit.getScheduler().runTaskTimer((Plugin)this.plugin, () -> {
+            if (this.state != MeteorState.FALLING) {
+                if (this.fallingTask != null) {
+                    this.fallingTask.cancel();
+                    this.fallingTask = null;
+                }
+                return;
+            }
+            ++ticks[0];
             current.add(step);
             if (this.fallingDisplay != null && !this.fallingDisplay.isDead()) {
                 this.fallingDisplay.teleport(current);
             }
-            world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, current, 30, 0.8, 0.8, 0.8, 0.03);
-            world.spawnParticle(Particle.DRAGON_BREATH, current, 24, 0.7, 0.7, 0.7, 0.05);
-            world.spawnParticle(Particle.FLAME, current, 35, 0.6, 0.6, 0.6, 0.08);
-            world.spawnParticle(Particle.SOUL_FIRE_FLAME, current, 15, 0.5, 0.5, 0.5, 0.04);
-            world.spawnParticle(Particle.LAVA, current, 6, 0.4, 0.4, 0.4, 0.02);
+            this.spawnParticleSafe(world, Particle.CAMPFIRE_COSY_SMOKE, current, 30, 0.8, 0.8, 0.8, 0.03);
+            this.spawnParticleSafe(world, Particle.DRAGON_BREATH, current, 24, 0.7, 0.7, 0.7, 0.05);
+            this.spawnParticleSafe(world, Particle.FLAME, current, 35, 0.6, 0.6, 0.6, 0.08);
+            this.spawnParticleSafe(world, Particle.SOUL_FIRE_FLAME, current, 15, 0.5, 0.5, 0.5, 0.04);
+            this.spawnParticleSafe(world, Particle.LAVA, current, 6, 0.4, 0.4, 0.4, 0.02);
             world.playSound(current, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 4.0f, 0.5f);
             world.playSound(current, Sound.ENTITY_BLAZE_SHOOT, 3.0f, 0.6f);
-            if (current.getY() <= this.centerLocation.getY() + 1.2 || current.distanceSquared(this.centerLocation) < 4.0) {
+            if (ticks[0] >= 200 || current.getY() <= this.centerLocation.getY() + 1.2 || current.distanceSquared(this.centerLocation) < 4.0) {
                 if (this.fallingTask != null) {
                     this.fallingTask.cancel();
                     this.fallingTask = null;
@@ -169,10 +179,10 @@ public final class ActiveMeteor {
             world.playSound(this.centerLocation, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 14.0f, 0.8f);
             world.playSound(this.centerLocation, Sound.ENTITY_WARDEN_SONIC_BOOM, 10.0f, 0.5f);
             world.playSound(this.centerLocation, Sound.BLOCK_RESPAWN_ANCHOR_SET_SPAWN, 10.0f, 0.5f);
-            world.spawnParticle(Particle.EXPLOSION_EMITTER, this.centerLocation.clone().add(0.0, 1.0, 0.0), 10);
-            world.spawnParticle(Particle.FLASH, this.centerLocation.clone().add(0.0, 2.0, 0.0), 4);
-            world.spawnParticle(Particle.LAVA, this.centerLocation.clone().add(0.0, 1.0, 0.0), 60, 4.0, 2.0, 4.0, 0.2);
-            world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, this.centerLocation.clone().add(0.0, 1.0, 0.0), 50, 3.0, 2.0, 3.0, 0.05);
+            this.spawnParticleSafe(world, Particle.EXPLOSION_EMITTER, this.centerLocation.clone().add(0.0, 1.0, 0.0), 10, 0.0, 0.0, 0.0, 0.0);
+            this.spawnParticleSafe(world, Particle.FLASH, this.centerLocation.clone().add(0.0, 2.0, 0.0), 4, 0.0, 0.0, 0.0, 0.0);
+            this.spawnParticleSafe(world, Particle.LAVA, this.centerLocation.clone().add(0.0, 1.0, 0.0), 60, 4.0, 2.0, 4.0, 0.2);
+            this.spawnParticleSafe(world, Particle.CAMPFIRE_COSY_SMOKE, this.centerLocation.clone().add(0.0, 1.0, 0.0), 50, 3.0, 2.0, 3.0, 0.05);
             for (Entity entity : world.getNearbyEntities(this.centerLocation, 14.0, 8.0, 14.0)) {
                 Vector push;
                 LivingEntity living;
@@ -412,9 +422,9 @@ public final class ActiveMeteor {
     private void spawnApproachingSkyAura(World world) {
         ++this.skyAuraCounter;
         Location skyLoc = this.centerLocation.clone().add(0.0, 68.0, 0.0);
-        world.spawnParticle(Particle.DRAGON_BREATH, skyLoc, 12, 3.0, 1.0, 3.0, 0.02);
-        world.spawnParticle(Particle.REVERSE_PORTAL, skyLoc, 8, 2.5, 1.0, 2.5, 0.01);
-        world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, skyLoc, 5, 2.0, 1.0, 2.0, 0.01);
+        this.spawnParticleSafe(world, Particle.DRAGON_BREATH, skyLoc, 12, 3.0, 1.0, 3.0, 0.02);
+        this.spawnParticleSafe(world, Particle.REVERSE_PORTAL, skyLoc, 8, 2.5, 1.0, 2.5, 0.01);
+        this.spawnParticleSafe(world, Particle.CAMPFIRE_COSY_SMOKE, skyLoc, 5, 2.0, 1.0, 2.0, 0.01);
         if (this.skyAuraCounter >= 10) {
             this.skyAuraCounter = 0;
             world.playSound(skyLoc, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 5.0f, 0.5f);
@@ -467,25 +477,25 @@ public final class ActiveMeteor {
 
     private void spawnAmbientParticles(World world) {
         Location partLoc = this.chestBlock != null ? this.chestBlock.getLocation().clone().add(0.5, 0.6, 0.5) : this.centerLocation.clone().add(0.5, 1.0, 0.5);
-        world.spawnParticle(Particle.PORTAL, partLoc, 24, 1.6, 1.0, 1.6, 0.05);
-        world.spawnParticle(Particle.DRAGON_BREATH, partLoc, 10, 1.2, 0.8, 1.2, 0.03);
-        world.spawnParticle(Particle.REVERSE_PORTAL, partLoc, 12, 1.2, 0.6, 1.2, 0.02);
-        world.spawnParticle(Particle.END_ROD, partLoc, 4, 0.6, 1.2, 0.6, 0.02);
+        this.spawnParticleSafe(world, Particle.PORTAL, partLoc, 24, 1.6, 1.0, 1.6, 0.05);
+        this.spawnParticleSafe(world, Particle.DRAGON_BREATH, partLoc, 10, 1.2, 0.8, 1.2, 0.03);
+        this.spawnParticleSafe(world, Particle.REVERSE_PORTAL, partLoc, 12, 1.2, 0.6, 1.2, 0.02);
+        this.spawnParticleSafe(world, Particle.END_ROD, partLoc, 4, 0.6, 1.2, 0.6, 0.02);
         ThreadLocalRandom random = ThreadLocalRandom.current();
         for (int i = 0; i < 4; ++i) {
             if (this.craterBlocks.isEmpty()) continue;
             Block b = this.craterBlocks.get(random.nextInt(this.craterBlocks.size()));
             Location smokeLoc = b.getLocation().clone().add(0.5, 1.1, 0.5);
-            world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, smokeLoc, 3, 0.2, 0.5, 0.2, 0.02);
+            this.spawnParticleSafe(world, Particle.CAMPFIRE_COSY_SMOKE, smokeLoc, 3, 0.2, 0.5, 0.2, 0.02);
         }
     }
 
     private void spawnUnlockedParticles(World world) {
         Location partLoc = this.chestBlock != null ? this.chestBlock.getLocation().clone().add(0.5, 0.8, 0.5) : this.centerLocation.clone().add(0.5, 1.2, 0.5);
-        world.spawnParticle(Particle.TOTEM_OF_UNDYING, partLoc, 18, 1.0, 1.0, 1.0, 0.1);
-        world.spawnParticle(Particle.END_ROD, partLoc, 8, 0.8, 1.2, 0.8, 0.05);
-        world.spawnParticle(Particle.REVERSE_PORTAL, partLoc, 14, 1.2, 0.6, 1.2, 0.03);
-        world.spawnParticle(Particle.FLASH, partLoc, 1);
+        this.spawnParticleSafe(world, Particle.TOTEM_OF_UNDYING, partLoc, 18, 1.0, 1.0, 1.0, 0.1);
+        this.spawnParticleSafe(world, Particle.END_ROD, partLoc, 8, 0.8, 1.2, 0.8, 0.05);
+        this.spawnParticleSafe(world, Particle.REVERSE_PORTAL, partLoc, 14, 1.2, 0.6, 1.2, 0.03);
+        this.spawnParticleSafe(world, Particle.FLASH, partLoc, 1, 0.0, 0.0, 0.0, 0.0);
     }
 
     public void unlock() {
@@ -496,10 +506,26 @@ public final class ActiveMeteor {
         if (world != null) {
             world.playSound(this.centerLocation, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 3.5f, 1.0f);
             world.playSound(this.centerLocation, Sound.UI_TOAST_CHALLENGE_COMPLETE, 3.0f, 1.2f);
-            world.spawnParticle(Particle.EXPLOSION_EMITTER, this.centerLocation.clone().add(0.0, 1.5, 0.0), 4);
-            world.spawnParticle(Particle.FLASH, this.centerLocation.clone().add(0.0, 2.0, 0.0), 3);
+            this.spawnParticleSafe(world, Particle.EXPLOSION_EMITTER, this.centerLocation.clone().add(0.0, 1.5, 0.0), 4, 0.0, 0.0, 0.0, 0.0);
+            this.spawnParticleSafe(world, Particle.FLASH, this.centerLocation.clone().add(0.0, 2.0, 0.0), 3, 0.0, 0.0, 0.0, 0.0);
         }
         this.messageManager.broadcast("broadcast-unlocked");
+    }
+
+    private void spawnParticleSafe(World world, Particle particle, Location loc, int count, double ox, double oy, double oz, double extra) {
+        try {
+            Class<?> dataType = particle.getDataType();
+            if (dataType == Float.class) {
+                world.spawnParticle(particle, loc, count, ox, oy, oz, extra, 1.0f);
+            } else if (dataType == Color.class) {
+                world.spawnParticle(particle, loc, count, ox, oy, oz, extra, Color.fromRGB(180, 90, 255));
+            } else if (dataType == Void.class) {
+                world.spawnParticle(particle, loc, count, ox, oy, oz, extra);
+            }
+        }
+        catch (IllegalArgumentException ignored) {
+            // Skip incompatible particle data on future server versions
+        }
     }
 
     private void fillChestWithLoot() {
@@ -571,6 +597,18 @@ public final class ActiveMeteor {
         }
         if ((world = this.centerLocation.getWorld()) != null) {
             this.purgeOrphanHolograms(world);
+        }
+        if (this.chestBlock != null) {
+            BlockState state = this.chestBlock.getState();
+            if (state instanceof Chest) {
+                Chest chest = (Chest)state;
+                Inventory inv = chest.getBlockInventory();
+                for (HumanEntity viewer : new ArrayList<>(inv.getViewers())) {
+                    viewer.closeInventory();
+                }
+                inv.clear();
+            }
+            this.chestBlock = null;
         }
         for (Map.Entry<Block, BlockData> entry : this.originalBlockData.entrySet()) {
             entry.getKey().setBlockData(entry.getValue(), false);

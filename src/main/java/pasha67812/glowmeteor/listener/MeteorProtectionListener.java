@@ -2,6 +2,7 @@ package pasha67812.glowmeteor.listener;
 
 import java.util.Map;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
@@ -16,10 +17,18 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -77,9 +86,98 @@ implements Listener {
     }
 
     @EventHandler(priority=EventPriority.HIGH, ignoreCancelled=true)
+    public void onBucketFill(PlayerBucketFillEvent event) {
+        ActiveMeteor active = this.meteorManager.getActiveMeteor();
+        if (active == null) {
+            return;
+        }
+        if (active.isInsideProtection(event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            this.messageManager.send((CommandSender)event.getPlayer(), "protected-zone");
+        }
+    }
+
+    @EventHandler(priority=EventPriority.HIGH, ignoreCancelled=true)
     public void onBlockBurn(BlockBurnEvent event) {
         ActiveMeteor active = this.meteorManager.getActiveMeteor();
         if (active != null && active.isInsideProtection(event.getBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority=EventPriority.HIGH, ignoreCancelled=true)
+    public void onBlockFromTo(BlockFromToEvent event) {
+        ActiveMeteor active = this.meteorManager.getActiveMeteor();
+        if (active != null && active.isInsideProtection(event.getToBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority=EventPriority.HIGH, ignoreCancelled=true)
+    public void onPistonExtend(BlockPistonExtendEvent event) {
+        ActiveMeteor active = this.meteorManager.getActiveMeteor();
+        if (active == null) {
+            return;
+        }
+        if (active.isInsideProtection(event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            return;
+        }
+        for (Block block : event.getBlocks()) {
+            if (active.isInsideProtection(block.getLocation()) || active.isInsideProtection(block.getRelative(event.getDirection()).getLocation())) {
+                event.setCancelled(true);
+                return;
+            }
+        }
+    }
+
+    @EventHandler(priority=EventPriority.HIGH, ignoreCancelled=true)
+    public void onPistonRetract(BlockPistonRetractEvent event) {
+        ActiveMeteor active = this.meteorManager.getActiveMeteor();
+        if (active == null) {
+            return;
+        }
+        if (active.isInsideProtection(event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            return;
+        }
+        for (Block block : event.getBlocks()) {
+            if (active.isInsideProtection(block.getLocation())) {
+                event.setCancelled(true);
+                return;
+            }
+        }
+    }
+
+    @EventHandler(priority=EventPriority.HIGH, ignoreCancelled=true)
+    public void onEntityChangeBlock(EntityChangeBlockEvent event) {
+        ActiveMeteor active = this.meteorManager.getActiveMeteor();
+        if (active != null && active.isInsideProtection(event.getBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority=EventPriority.HIGH, ignoreCancelled=true)
+    public void onInventoryMoveItem(InventoryMoveItemEvent event) {
+        ActiveMeteor active = this.meteorManager.getActiveMeteor();
+        if (active == null) {
+            return;
+        }
+        Location srcLoc = event.getSource().getLocation();
+        Location dstLoc = event.getDestination().getLocation();
+        if ((srcLoc != null && active.isInsideProtection(srcLoc)) || (dstLoc != null && active.isInsideProtection(dstLoc))) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority=EventPriority.HIGH, ignoreCancelled=true)
+    public void onInventoryOpen(InventoryOpenEvent event) {
+        ActiveMeteor active = this.meteorManager.getActiveMeteor();
+        if (active == null || active.getState() == MeteorState.UNLOCKED) {
+            return;
+        }
+        Location loc = event.getInventory().getLocation();
+        if (loc != null && active.isChest(loc.getBlock())) {
             event.setCancelled(true);
         }
     }
@@ -113,13 +211,25 @@ implements Listener {
         ItemStack item = event.getItem();
         if (item != null && item.hasItemMeta() && (meta = item.getItemMeta()).getPersistentDataContainer().has(this.certificateKey, PersistentDataType.STRING) && "POINTS_50".equals(action = (String)meta.getPersistentDataContainer().get(this.certificateKey, PersistentDataType.STRING)) && (event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK)) {
             event.setCancelled(true);
-            item.setAmount(item.getAmount() - 1);
+            EquipmentSlot hand = event.getHand();
+            if (hand == null) {
+                return;
+            }
+            ItemStack handItem = player.getInventory().getItem(hand);
+            if (handItem == null || handItem.getAmount() <= 0) {
+                return;
+            }
+            if (handItem.getAmount() <= 1) {
+                player.getInventory().setItem(hand, null);
+            } else {
+                handItem.setAmount(handItem.getAmount() - 1);
+            }
             Bukkit.dispatchCommand((CommandSender)Bukkit.getConsoleSender(), (String)("p give " + player.getName() + " 50"));
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.2f);
             this.messageManager.send((CommandSender)player, "points-received");
             return;
         }
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND) {
             return;
         }
         Block block = event.getClickedBlock();

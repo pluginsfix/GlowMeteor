@@ -116,7 +116,7 @@ public final class MeteorManager {
     private Location findSafeGroundLocation(World world) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int minR = this.configManager.getMinRadius();
-        int maxR = this.configManager.getMaxRadius();
+        int maxR = Math.max(minR + 1, this.configManager.getMaxRadius());
         for (int attempts = 0; attempts < 50; ++attempts) {
             int z;
             int y;
@@ -125,7 +125,7 @@ public final class MeteorManager {
             int x = (int)((double)dist * Math.cos(angle = random.nextDouble() * 2.0 * Math.PI));
             Block ground = world.getBlockAt(x, (y = world.getHighestBlockYAt(x, z = (int)((double)dist * Math.sin(angle)))) - 1, z);
             Material mat = ground.getType();
-            if (mat == Material.WATER || mat == Material.LAVA || !mat.isSolid()) continue;
+            if (mat == Material.WATER || mat == Material.LAVA || !mat.isSolid() || ground.getState() instanceof org.bukkit.block.TileState) continue;
             return new Location(world, (double)x, (double)y, (double)z);
         }
         return new Location(world, 100.0, (double)world.getHighestBlockYAt(100, 100), 100.0);
